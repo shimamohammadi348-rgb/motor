@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>موتورسواری کلمه‌ها</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:Vazirmatn,Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;color:#1b2a49}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px;background:#fffd;font-weight:bold}
+#spd{display:flex;gap:6px;align-items:center;direction:ltr;font-size:26px}
+button{font:inherit;font-weight:bold;border:0;cursor:pointer}
+.arr{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);width:66px;height:66px;border-radius:50%;background:#fffd;font-size:28px;color:#1b2a49}
+#bl{left:12px}#br{right:12px}
+#foot{position:fixed;left:0;right:0;bottom:0;background:#1b2a49;color:#fff;text-align:center;font-size:14px;line-height:1.7;padding:5px 5px calc(env(safe-area-inset-bottom,0px) + 5px)}
+.scr{position:fixed;inset:0;z-index:9;background:#1b2a49ee;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:8px}
+.scr button{font-size:24px;padding:12px 40px;border-radius:30px;background:#ffb703;color:#1b2a49}
+.hide{display:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div id="spd">🐢<input id="sp" type="range" min="1" max="10" value="3" aria-label="سرعت">🐇</div><div id="sc"></div></div>
+<button class="arr" id="bl" aria-label="چپ">◀</button><button class="arr" id="br" aria-label="راست">▶</button>
+<div id="foot">طراح: شیما محمدی - آموزگار پایه اول<br>دبستان غیردولتی دانش</div>
+<div class="scr" id="start"><div style="font-size:70px">🏍️</div><h1>موتورسواری کلمه‌ها</h1><p>صداهای بالای موتور را بخوان<br>و به لاین کلمه‌ی درست برو.</p><button id="go">شروع 🏁</button></div>
+<div class="scr hide" id="end"><div style="font-size:80px">🏆</div><h1>آفرین قهرمان!</h1><p id="res" style="font-size:22px"></p><button id="again">دوباره 🔁</button></div>
+<script>
+const WORDS=[["سارا","سـ ا ر ا"],["توت","تـ و ت"],["سوت","سـ و ت"],["بادام","بـ ا د ا م"],["سَبَد","سَـ بَـ د"],["ماست","مـ ا سـ ت"],["داس","د ا س"],["آمَد","آ مَـ د"],["داد","د ا د"],["تاب","تـ ا ب"],["بَست","بَـ سـ ت"],["دَست","دَ سـ ت"],["مادَر","مـ ا دَ ر"]];
+const TOTAL=10,$=i=>document.getElementById(i),fa=n=>n.toLocaleString('fa-IR'),c=$('c'),x=c.getContext('2d');
+let W,H,lane=1,bx=1,running=false,score=0,round=0,queue=[],word,opts,good,z=0,t=0,msg='',mt=0,ok=false,ac,last=0;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function beep(fs){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+i*.13;o.frequency.value=f;g.gain.setValueAtTime(.2,s);g.gain.exponentialRampToValueAtTime(.001,s+.2);o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+.22)})}catch(e){}}
+function hud(){$('sc').textContent='⭐ '+fa(score)+' از '+fa(TOTAL)}
+function newRound(){word=queue[round];const others=mix(WORDS.filter(w=>w!==word)).slice(0,2);opts=mix([word,...others]);good=opts.indexOf(word);z=0}
+function start(){score=0;round=0;lane=1;msg='';queue=mix([...WORDS]).slice(0,TOTAL);newRound();hud();running=true;$('start').classList.add('hide');$('end').classList.add('hide');beep([440,660])}
+$('go').onclick=$('again').onclick=start;
+const move=d=>{lane=Math.max(0,Math.min(2,lane+d))};
+$('bl').onclick=()=>move(-1);$('br').onclick=()=>move(1);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)});
+let sx=null;c.onpointerdown=e=>sx=e.clientX;
+addEventListener('pointermove',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>40){move(Math.sign(e.clientX-sx));sx=e.clientX}});
+addEventListener('pointerup',()=>sx=null);addEventListener('pointercancel',()=>sx=null);
+const hy=()=>H*.3,by=()=>H-175;
+const py=p=>hy()+(by()-hy())*p, half=p=>W*(.1+.44*p);
+const lx=(l,p)=>W/2+(l-1)*half(p)*.66;
+function poly(col,pts){x.fillStyle=col;x.beginPath();pts.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.fill()}
+function box(col,a,b,w,h,r){x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fill()}
+function text(s,a,b,size,col,max){x.fillStyle=col;x.font='bold '+size+'px Vazirmatn,Tahoma,sans-serif';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';x.fillText(s,a,b,max)}
+function road(){x.fillStyle='#8fd3ff';x.fillRect(0,0,W,H);x.fillStyle='#ffd93d';x.beginPath();x.arc(W*.82,hy()-70,28,0,7);x.fill();
+x.fillStyle='#7bc96f';x.fillRect(0,hy(),W,H);
+const B=1.5;poly('#4a4e59',[[W/2-half(0),hy()],[W/2+half(0),hy()],[W/2+half(B),py(B)],[W/2-half(B),py(B)]]);
+for(let i=0;i<8;i++){const u=((i/8+t*.5)%1),p=u*u*1.5,q=p+.02+p*.08;for(const s of[-.33,.33])poly('#fff',[[W/2+s*half(p)-1-p*3,py(p)],[W/2+s*half(p)+1+p*3,py(p)],[W/2+s*half(q)+1+q*3,py(q)],[W/2+s*half(q)-1-q*3,py(q)]]);
+for(const s of[-1,1]){const tx=W/2+s*(half(p)+20+p*40),ty=py(p),k=.2+p;x.fillStyle='#7a4b25';x.fillRect(tx-4*k,ty-22*k,8*k,22*k);poly('#2e8b3d',[[tx-22*k,ty-18*k],[tx,ty-70*k],[tx+22*k,ty-18*k]])}}}
+function gate(){const p=.12+z*z*.88,w=half(p)*.62,h=Math.max(22,w*.55),y=py(p)-h-30*p;
+const cols=['#1d6fb8','#2a9d8f','#9b5de5'];opts.forEach((o,i)=>{const a=lx(i,p);x.fillStyle='#888';x.fillRect(a-2,y+h,4,py(p)-y-h);box('#fff',a-w/2-2,y-2,w+4,h+4,8);box(cols[i],a-w/2,y,w,h,6);text(o[0],a,y+h/2,h*.48,'#fff',w-6)})}
+function moto(){const a=lx(bx,1),y=by()+55,k=Math.min(1,W/400);x.save();x.translate(a,y);x.rotate((lane-bx)*.22);x.scale(k,k);
+x.fillStyle='#0004';x.beginPath();x.ellipse(0,38,48,10,0,0,7);x.fill();
+box('#161616',-15,-14,30,54,14);box('#555',-3,-10,6,46,3);
+box('#bbb',17,2,13,28,6);box('#e63946',-29,-42,58,38,16);box('#ff1030',-12,-18,24,9,4);box('#fff',-14,-7,28,13,3);
+box('#1b2a49',-33,-43,18,52,8);box('#1b2a49',15,-43,18,52,8);box('#111',-35,0,21,13,5);box('#111',14,0,21,13,5);
+box('#222',-52,-72,104,7,3);box('#555',-60,-75,18,13,5);box('#555',42,-75,18,13,5);
+box('#ffb703',-27,-98,54,62,18);box('#ffb703',-47,-90,24,14,7);box('#ffb703',23,-90,24,14,7);
+x.fillStyle='#e63946';x.beginPath();x.arc(0,-117,27,0,7);x.fill();x.fillStyle='#fff';x.fillRect(-5,-143,10,40);x.restore();
+const lw=Math.min(210,W*.6),ca=Math.max(lw/2+4,Math.min(W-lw/2-4,a)),ly=y-188*k-18;
+box('#e63946',ca-lw/2-4,ly-30,lw+8,60,20);box('#fff',ca-lw/2,ly-26,lw,52,17);text(word[1],ca,ly+2,30,'#1b2a49',lw-16)}
+function judge(){ok=lane===good;if(ok){score++;msg='آفرین! ✔ '+word[0];beep([660,880,1175])}else{msg='درستش: '+word[0];beep([220,160])}mt=1.8;hud()}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000||0,.05);last=now;const v=+$('sp').value;
+bx+=(lane-bx)*Math.min(1,dt*10);
+if(running){t+=dt*(.3+v*.12);if(mt>0){mt-=dt;if(mt<=0){msg='';round++;if(round<TOTAL)newRound();else{running=false;$('res').textContent=fa(score)+' جواب درست از '+fa(TOTAL);$('end').classList.remove('hide')}}}else{z+=dt*(.08+v*.025);if(z>=1){z=1;judge()}}}
+road();if(running){if(!msg)gate();moto();if(msg){box(ok?'#28b446':'#e07a00',20,H*.32,W-40,76,22);text(msg,W/2,H*.32+39,28,'#fff',W-60)}}}
+requestAnimationFrame(loop);
+</script></body></html>
